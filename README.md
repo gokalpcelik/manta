@@ -70,7 +70,9 @@ cmake --build build && cmake --install build
 install/share/manta/demo/runDemo.sh
 ```
 
-See the [installation instructions](docs/userGuide/installation.md) for details.
+See the [installation instructions](docs/userGuide/installation.md) for details, including
+a [static build](docs/userGuide/installation.md#static-build) whose programs run without
+conda or any installed library.
 
 
 Data Analysis and Interpretation
