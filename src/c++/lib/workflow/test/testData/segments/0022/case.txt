@@ -1,0 +1,4 @@
+CHROM	chr16	1652
+CHROM	chrUn_KI065991v1	100000
+SCAN	12
+BED	regions.bed.gz

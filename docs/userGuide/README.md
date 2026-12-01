@@ -28,14 +28,15 @@ Manta User Guide
     * [Converting Manta VCF to BEDPE format](#converting-manta-vcf-to-bedpe-format)
   * [Statistics](#statistics)
 * [Runtime hardware requirements](#runtime-hardware-requirements)
-* [Run configuration and execution](#run-configuration-and-execution)
-  * [Configuration](#configuration)
-    * [Germline configuration examples](#germline-configuration-examples)
-    * [Somatic configuration examples](#somatic-configuration-examples)
-    * [General configuration options](#general-configuration-options)
-    * [Advanced configuration options](#advanced-configuration-options)
-  * [Execution](#execution)
-    * [Advanced execution options](#advanced-execution-options)
+* [Running Manta](#running-manta)
+  * [Germline examples](#germline-examples)
+  * [Somatic examples](#somatic-examples)
+  * [Call regions](#call-regions)
+  * [Calling settings](#calling-settings)
+  * [Resuming and rescoring](#resuming-and-rescoring)
+  * [Execution options and logs](#execution-options-and-logs)
+  * [Generating evidence bams](#generating-evidence-bams)
+  * [Output assembled contigs](#output-assembled-contigs)
   * [Extended use cases](#extended-use-cases)
     * [Improving runtime for references with many short contigs, such as GRCh38](#improving-runtime-for-references-with-many-short-contigs-such-as-grch38)
     * [Exome/Targeted](#exometargeted)
@@ -337,18 +338,25 @@ chr1    11830208        MantaINS:1577:0:0:0:3:0 T       <INS>   999     PASS    
 
 #### Inversions
 
-Inversions are reported as breakends by default. For a simple reciprocal inversion, four breakends will be reported, and they shall share the same `EVENT` INFO tag. The following is an example of a simple reciptocal inversion:
-```
-chr1    17124941        MantaBND:1445:0:1:1:3:0:0       T       [chr1:234919886[T       999     PASS    SVTYPE=BND;MATEID=MantaBND:1445:0:1:1:3:0:1;CIPOS=0,1;HOMLEN=1;HOMSEQ=T;INV5;EVENT=MantaBND:1445:0:1:0:0:0:0;JUNCTION_QUAL=254;BND_DEPTH=107;MATE_BND_DEPTH=100 GT:FT:GQ:PL:PR:SR       0/1:PASS:999:999,0,999:65,8:15,51
-chr1    17124948        MantaBND:1445:0:1:0:0:0:0       T       T]chr1:234919824]       999     PASS    SVTYPE=BND;MATEID=MantaBND:1445:0:1:0:0:0:1;INV3;EVENT=MantaBND:1445:0:1:0:0:0:0;JUNCTION_QUAL=999;BND_DEPTH=109;MATE_BND_DEPTH=83      GT:FT:GQ:PL:PR:SR       0/1:PASS:999:999,0,999:60,2:0,46
-chr1    234919824       MantaBND:1445:0:1:0:0:0:1       G       G]chr1:17124948]        999     PASS    SVTYPE=BND;MATEID=MantaBND:1445:0:1:0:0:0:0;INV3;EVENT=MantaBND:1445:0:1:0:0:0:0;JUNCTION_QUAL=999;BND_DEPTH=83;MATE_BND_DEPTH=109      GT:FT:GQ:PL:PR:SR       0/1:PASS:999:999,0,999:60,2:0,46
-chr1    234919885       MantaBND:1445:0:1:1:3:0:1       A       [chr1:17124942[A        999     PASS    SVTYPE=BND;MATEID=MantaBND:1445:0:1:1:3:0:0;CIPOS=0,1;HOMLEN=1;HOMSEQ=A;INV5;EVENT=MantaBND:1445:0:1:0:0:0:0;JUNCTION_QUAL=254;BND_DEPTH=100;MATE_BND_DEPTH=107 GT:FT:GQ:PL:PR:SR       0/1:PASS:999:999,0,999:65,8:15,51
-```
-A supplementary script, provided as `$MANTA_INSTALL_FOLDER/libexec/convertInversion.py`, can be applied to Manta's output vcf files to reformat inversions into single inverted sequence junctions, which was the format used in Manta versions <= 1.4.0. Two INFO tags are introduced for such format: the INV3 tag indicates inversion breakends open at the 3' of reported location, whereas the INV5 tag indicates inversion breakends open at the 5' of reported location. More specifically, in the inversion exmaples illustrated at https://software.broadinstitute.org/software/igv/interpreting_pair_orientations, the INV5 tag corresponds to the IGV "RR"/dark blue reads, and the INV3 tag corresponds to the IGV "LL"/ light blue reads. This format was informative because single inverted junctions are often identified as part of a complex SV in real data, whereas simple reciprocal inversions are uncommon outside of simulated data. For a simple reciprocal inversion, both INV3 and INV5 junctions are expected to be reported, and they shall share the same `EVENT` INFO tag. The following is the converted formant of the above example of a simple reciptocal inversion:
+In the scored VCFs (__diploidSV.vcf.gz__, __somaticSV.vcf.gz__ and __tumorSV.vcf.gz__) each inversion junction is reported as one record with the `<INV>` symbolic allele. This differs from Manta 1.5.0 to 1.6.0, which reported a pair of breakend records for each junction.
+
+Two INFO tags describe the orientation of a junction: INV3 indicates inversion breakends open at the 3' of the reported location, whereas INV5 indicates inversion breakends open at the 5' of the reported location. In the inversion examples illustrated at https://software.broadinstitute.org/software/igv/interpreting_pair_orientations, the INV5 tag corresponds to the IGV "RR"/dark blue reads, and the INV3 tag corresponds to the IGV "LL"/light blue reads. Single junctions are reported because they are often identified as part of a complex SV in real data, whereas simple reciprocal inversions are uncommon outside of simulated data. For a simple reciprocal inversion, both an INV3 and an INV5 record are expected, and they share the same `EVENT` INFO tag:
 ```
 chr1    17124940        MantaINV:1445:0:1:1:3:0 C       <INV>   999     PASS    END=234919885;SVTYPE=INV;SVLEN=217794945;CIPOS=0,1;CIEND=-1,0;HOMLEN=1;HOMSEQ=T;EVENT=MantaINV:1445:0:1:0:0:0;JUNCTION_QUAL=254;INV5    GT:FT:GQ:PL:PR:SR       0/1:PASS:999:999,0,999:65,8:15,51
 chr1    17124948        MantaINV:1445:0:1:0:0:0 T       <INV>   999     PASS    END=234919824;SVTYPE=INV;SVLEN=217794876;EVENT=MantaINV:1445:0:1:0:0:0;JUNCTION_QUAL=999;INV3   GT:FT:GQ:PL:PR:SR        0/1:PASS:999:999,0,999:60,2:0,46
 ```
+
+__candidateSV.vcf.gz__ and the RNA output __rnaSV.vcf.gz__ always report these junctions as breakends (in RNA data, a pair of breakends of this form usually describes a fusion). To keep breakends in the scored VCFs too, run Manta with `--convertInversions 0` (or set `convertInversions = 0` in a configuration file). For an existing analysis, `manta --rescore --runDir ${MANTA_ANALYSIS_PATH} --convertInversions 0` does the same. The reciprocal inversion above then appears as four breakend records:
+```
+chr1    17124941        MantaBND:1445:0:1:1:3:0:0       T       [chr1:234919886[T       999     PASS    SVTYPE=BND;MATEID=MantaBND:1445:0:1:1:3:0:1;CIPOS=0,1;HOMLEN=1;HOMSEQ=T;EVENT=MantaBND:1445:0:1:0:0:0:0;JUNCTION_QUAL=254;BND_DEPTH=107;MATE_BND_DEPTH=100 GT:FT:GQ:PL:PR:SR       0/1:PASS:999:999,0,999:65,8:15,51
+chr1    17124948        MantaBND:1445:0:1:0:0:0:0       T       T]chr1:234919824]       999     PASS    SVTYPE=BND;MATEID=MantaBND:1445:0:1:0:0:0:1;EVENT=MantaBND:1445:0:1:0:0:0:0;JUNCTION_QUAL=999;BND_DEPTH=109;MATE_BND_DEPTH=83      GT:FT:GQ:PL:PR:SR       0/1:PASS:999:999,0,999:60,2:0,46
+chr1    234919824       MantaBND:1445:0:1:0:0:0:1       G       G]chr1:17124948]        999     PASS    SVTYPE=BND;MATEID=MantaBND:1445:0:1:0:0:0:0;EVENT=MantaBND:1445:0:1:0:0:0:0;JUNCTION_QUAL=999;BND_DEPTH=83;MATE_BND_DEPTH=109      GT:FT:GQ:PL:PR:SR       0/1:PASS:999:999,0,999:60,2:0,46
+chr1    234919885       MantaBND:1445:0:1:1:3:0:1       A       [chr1:17124942[A        999     PASS    SVTYPE=BND;MATEID=MantaBND:1445:0:1:1:3:0:0;CIPOS=0,1;HOMLEN=1;HOMSEQ=A;EVENT=MantaBND:1445:0:1:0:0:0:0;JUNCTION_QUAL=254;BND_DEPTH=100;MATE_BND_DEPTH=107 GT:FT:GQ:PL:PR:SR       0/1:PASS:999:999,0,999:65,8:15,51
+```
+
+An `<INV>` record takes its quality, filters and sample values from the breakend record at the lower position, whose values its mate shares. The per-breakend INFO tags `MATEID`, `BND_DEPTH` and `MATE_BND_DEPTH` are not carried over, the record ID changes from `MantaBND:...` to `MantaINV:...`, and the position of an INV5 record is one base before that of the breakend. A pair which can't be described this way (an imprecise pair lacking the mate's confidence interval, or a breakend at the first base of a chromosome) is left as breakends.
+
+The same conversion is available for other Manta VCF files, such as __candidateSV.vcf.gz__ or results of Manta 1.6.0, with `${MANTA_INSTALL_PATH}/bin/convertInversion` (usage: `convertInversion <reference fasta> <vcf file> > converted.vcf`).
 
 #### VCF INFO Fields
 
@@ -361,6 +369,8 @@ END | End position of the variant described in this record
 CIPOS | Confidence interval around POS
 CIEND | Confidence interval around END
 CIGAR | CIGAR alignment for each alternate indel allele
+INV3 | Flag of an `<INV>` record: inversion breakends open 3' of reported location
+INV5 | Flag of an `<INV>` record: inversion breakends open 5' of reported location
 MATEID | ID of mate breakend
 EVENT | ID of event associated to breakend
 HOMLEN | Length of base pair identical homology at event breakpoints
@@ -466,10 +476,9 @@ Additional secondary output is provided in `${MANTA_ANALYSIS_PATH}/results/stats
 
 ## Runtime hardware requirements
 
-Manta workflows are parallelized at the process level using the
-[pyFlow][pyflow_site] task manager. pyFlow can distrubute Manta
-workflows to a specified number of cores on a single host or
-SGE-managed cluster.
+Manta runs on a single Linux host. Independent steps run as parallel processes and
+candidate generation and scoring run as multiple threads, within the core and memory
+limits given with `-j` and `-g`.
 
 As a useful runtime benchmark, [Platinum Genomes][PG] sequencing
 reads for NA12878 at 50x coverage (whole genome) can be analyzed in
@@ -491,54 +500,37 @@ larger caches will improve performance.
 input alignment file per analysis, with no writes that are significant
 relative to the alignment file size.
 
-[pyflow_site]:http://illumina.github.io/pyflow
 [PG]:http://www.platinumgenomes.org
 
 
-## Run configuration and execution
+## Running Manta
 
-Manta is run in a two step procedure: (1) configuration and (2)
-workflow execution. The configuration step is used to specify the
-input data and any options pertaining to the variant calling methods
-themselves. The execution step is used to specify any parameters
-pertaining to _how_ manta is executed (such as the total number of
-cores or SGE nodes over which the jobs should be parallelized). The
-second execution step can also be interrupted and restarted without
-changing the final result of the workflow.
-
-### Configuration
-
-The workflow is configured with the script:
-`${MANTA_INSTALL_PATH}/bin/configManta.py` . Running this script with
-no arguments will display all standard configuration options to
-folder. Note that all input alignment (BAM or CRAM) files and reference sequence must
-contain the same chromosome names in the same order. In addition all
-input alignment files and reference sequences must be indexed with
-`samtools` (or a utility which creates equivilent index
-files). Manta's default settings assume a whole genome DNA-Seq
-analysis, but there are configuration options for exome/targeted
-sequencing analysis in addition to RNA-Seq.
-
-On completion, the configuration script will create the workflow run
-script `${MANTA_ANALYSIS_PATH}/runWorkflow.py`. This can be used to
-run the workflow in various parallel compute modes per the
-instructions in the [Execution](#execution) section below.
-
-#### Germline configuration examples
-
-Single Diploid Sample Analysis -- Example Configuration:
+A single `manta` command checks the inputs and runs the analysis. All input alignment
+(BAM or CRAM) files and the reference sequence must contain the same chromosome names in
+the same order, and must be indexed with `samtools` (or a utility which creates
+equivalent index files). The default settings assume a whole genome DNA-Seq analysis,
+there are options for exome/targeted sequencing and RNA-Seq. Running `manta` without
+arguments lists the options.
 
 ```
-${MANTA_INSTALL_PATH}/bin/configManta.py \
---bam NA12878_S1.bam \
---referenceFasta hg19.fa \
---runDir ${MANTA_ANALYSIS_PATH}
+manta [input options] [calling settings] --runDir DIR [-j CORES] [-g GIGABYTES]
 ```
 
-Joint Diploid Sample Analysis -- Example Configuration:
+All output is written to the run directory (default: `MantaWorkflow`), which must not
+hold an earlier analysis. By default all cores and memory of the host are used.
+
+### Germline examples
+
+Single diploid sample:
 
 ```
-${MANTA_INSTALL_PATH}/bin/configManta.py \
+manta --bam NA12878_S1.bam --referenceFasta hg19.fa --runDir ${MANTA_ANALYSIS_PATH}
+```
+
+Joint analysis of diploid samples:
+
+```
+manta \
 --bam NA12878_S1.cram \
 --bam NA12891_S1.cram \
 --bam NA12892_S1.cram \
@@ -546,34 +538,29 @@ ${MANTA_INSTALL_PATH}/bin/configManta.py \
 --runDir ${MANTA_ANALYSIS_PATH}
 ```
 
-#### Somatic configuration examples
+### Somatic examples
 
-Tumor Normal Analysis -- Example Configuration:
+Tumor-normal analysis:
 
 ```
-${MANTA_INSTALL_PATH}/bin/configManta.py \
+manta \
 --normalBam HCC1187BL.cram \
 --tumorBam HCC1187C.cram \
 --referenceFasta hg19.fa \
 --runDir ${MANTA_ANALYSIS_PATH}
 ```
 
-Tumor-Only Analysis -- Example Configuration:
+Tumor-only analysis:
 
 ```
-${MANTA_INSTALL_PATH}/bin/configManta.py \
---tumorBam HCC1187C.cram \
---referenceFasta hg19.fa \
---runDir ${MANTA_ANALYSIS_PATH}
+manta --tumorBam HCC1187C.cram --referenceFasta hg19.fa --runDir ${MANTA_ANALYSIS_PATH}
 ```
 
-#### General configuration options
-
-##### Call regions
+### Call regions
 
 Manta calls the entire genome by default, however variant calling may be restricted to
 an arbitrary subset of the genome by providing a region file in BED format with
-the `--callRegions` configuration option. The BED file must be bgzip-compressed and tabix-indexed,
+the `--callRegions` option. The BED file must be bgzip-compressed and tabix-indexed,
 and only one such BED file may be specified. When specified, all VCF output is restricted to
 the provided call regions only, however statistics derived from the input data
 (such as expected fragment size distribution) will not be restricted to the call regions.
@@ -585,23 +572,55 @@ Note in particular that even when `--callRegions` is specified,
 the `--exome` flag is still required for exome or targeted data
 to get appropriate depth filtration behavior for non-WGS cases.
 
+### Calling settings
 
-#### Advanced configuration options
+Every calling setting has a command-line option, for example
+`--minEdgeObservations 2` or `--minPassSomaticScore 40`; `manta --help` lists them with
+their defaults. No configuration file is needed. Settings can also be kept in a file:
 
-There are two sources of advanced configuration options:
+* `${MANTA_INSTALL_PATH}/share/manta/manta.ini` holds the defaults of the installation
+  and may be edited to change them for every analysis.
+* `--config FILE` supplies a file with a `[manta]` section for one analysis.
 
-* Options listed in the file: `${MANTA_INSTALL_PATH}/bin/configManta.py.ini`
-    * These parameters are not expected to change frequently. Changing the file
-  listed above will re-configure all manta runs for the installation. To change
-  parameters for a single run, copy the configManta.py.ini file to another location,
-  change the desired parameter values and supply the new file using the configuration
-  script's `--config FILE` option.
-* Advanced options listed in: `${MANTA_INSTALL_PATH}/bin/configManta.py --allHelp`
-    * These options are intended primarily for workflow development and
-  debugging, but could be useful for runtime optimization in some specialized
-  cases.
+Command-line options override the `--config` file, which overrides the installed file.
+The settings used by an analysis are recorded in
+`${MANTA_ANALYSIS_PATH}/manta.config.ini`.
 
-##### Generating evidence bams
+Further options intended for development, debugging and runtime tuning are listed by
+`manta --allHelp`.
+
+### Resuming and rescoring
+
+An analysis which was interrupted or failed is continued without repeating completed
+steps with:
+
+```
+manta --resume --runDir ${MANTA_ANALYSIS_PATH} [-j CORES] [-g GIGABYTES]
+```
+
+Candidate discovery and scoring can be repeated, keeping the SV locus graph, with:
+
+```
+manta --rescore --runDir ${MANTA_ANALYSIS_PATH} [calling settings]
+```
+
+`--rescore` accepts new values of the settings which act after graph construction (all
+calling settings except `minCandidateVariantSize`, `rnaMinCandidateVariantSize` and
+`minEdgeObservations`).
+
+### Execution options and logs
+
+* `-j`/`--jobs` and `-g`/`--memGb` take an integer or `unlimited`. At least 4 GB of
+  memory are required.
+* `-d`/`--dryRun` lists the tasks without running them.
+* `--quiet` disables logging to stderr. The log is also written to
+  `${MANTA_ANALYSIS_PATH}/workspace/workflow.data/logs/workflow_log.txt`, and the
+  output of the programs to the other files in that directory.
+* A failing step is retried twice, 90 seconds apart.
+* `workflow.exitcode.txt` in the run directory is written when the analysis ends.
+* `-e`/`--mailTo` sends a notification through the mail server of the host.
+
+### Generating evidence bams
 
 Using the `--generateEvidenceBam` option, Manta can be configured to generate bam files of evidence reads for SVs listed in the candidate vcf file.
 
@@ -615,54 +634,11 @@ Each read in an evidence bam keeps all information from the original bam, and it
 
 Notice that the number of evidence reads for a particular SV in the evidence bam files could be more than the evidence counts (PR and SR) in the final vcf files. This is because more stringent criteria are applied for generating evidence counts in the final vcf files.
 
-##### Output assembled contigs
+### Output assembled contigs
 
 Using the `--outputContig` option, Manta can be configured to output assembled contig sequences
 in the final VCF files.
 The contig sequence of each precise SV will be provided in the INFO field `CONTIG`.
-
-### Execution
-
-The configuration step creates a new workflow run script in the
-requested run directory:
-
-```
-${MANTA_ANALYSIS_PATH}/runWorkflow.py
-```
-
-This script is used to control parallel execution of Manta via the
-[pyFlow][2] task engine on a single compute node.
-
-A running workflow can be interrupted at any time and resumed where it
-left off.
-
-For a full list of execution options, see:
-
-```
-${MANTA_ANALYSIS_PATH}/runWorkflow.py -h
-```
-
-Example execution on a single node:
-
-```
-${MANTA_ANALYSIS_PATH}/runWorkflow.py -j 8
-```
-
-#### Advanced execution options
-
-These options are useful for Manta development and debugging:
-
-* Stderr logging can be disabled with `--quiet` argument. Note this
-  log is replicated to
-  `${MANTA_ANALYSIS_PATH}/workspace/pyflow.data/logs/pyflow_log.txt`
-  so there is no loss of log information.
-* The `--rescore` option can be provided to force the workflow to
-  re-execute candidates discovery and scoring, but not the initial
-  graph generation steps.
-* The `--generateEvidenceBam` option can be used to generate bam files
-  of evidence reads for SVs listed in the candidate vcf file.
-  (More details in the section "Generating evidence bams" below)
-
 
 ### Extended use cases
 
@@ -705,7 +681,7 @@ chrM	0	16569
 
 #### Exome/Targeted
 
-Supplying the `--exome` flag at configuration time will provide
+Supplying the `--exome` flag will provide
 appropriate settings for WES and other regional enrichment
 analyses. At present this flag disables all high depth filters, which
 are designed to exclude pericentromeric reference compressions in the
@@ -747,7 +723,7 @@ high sensitivity calling documentation below.
 
 #### RNA-Seq
 
-Supplying the '--rna' flag at configuration time will provide
+Supplying the '--rna' flag will provide
 experimental settings for RNA-Seq Fusion calling. At present this flag
 disables all high depth filters which are designed to exclude
 pericentromeric reference compressions in the WGS case but cannot be
@@ -772,19 +748,11 @@ Manta is configured with a discovery sensitivity appropriate for
 general WGS applications.  In targeted or other specialized contexts
 the candidate sensitivity can be increased. A recommended general high
 sensitivity mode can be obtained by changing the two values
-'minEdgeObservations' and 'minCandidateSpanningCount' in the manta
-configuration file (see 'Advanced configuration options' above) to 2
-observations per candidate (the default is 3):
+'minEdgeObservations' and 'minCandidateSpanningCount' to 2 observations per candidate
+(the default is 3):
 
 ```
-# Remove all edges from the graph unless they're supported by this many 'observations'.
-# Note that one supporting read pair or split read usually equals one observation, but
-# evidence is sometimes downweighted.
-minEdgeObservations = 2
-
-# Run discovery and candidate reporting for all SVs/indels with at least this
-# many spanning support observations
-minCandidateSpanningCount = 2
+manta ... --minEdgeObservations 2 --minCandidateSpanningCount 2
 ```
 
 #### De novo calling
@@ -795,15 +763,14 @@ Manta can be used for de novo calling, following a two-step procedure:
 sample, each bam file being treated as a separate sample as part of a
 joint diploid sample analysis, and then output a multi-sample vcf, where the sample order follows that of the input bams.
 
-2) A post-processing script, provided as $MANTA_INSTALL_FOLDER/libexec/denovo_scoring.py, can be applied to the multi-sample vcf and detects SVs that have inheritance conflicts among a trio sample set.
+2) A post-processing program, provided as `$MANTA_INSTALL_FOLDER/bin/denovo_scoring`, can be applied to the multi-sample vcf and detects SVs that have inheritance conflicts among a trio sample set.
 
-   The script usage is
-   denovo_scoring.py <vcf file> <proband sample ID> <father sample ID> <mother sample ID>
+   The usage is
+   denovo_scoring <vcf file> <proband sample ID> <father sample ID> <mother sample ID>
    It will ignore any samples in the vcf that are not specified at the commandline.
 
-   Under the same folder of the input vcf, the script outputs a new vcf file and a text file of stats for the de novo calls. Currently, all SVs with inheritance conflicts are labled with "DQ=60" inside the INFO, while all SVs without any conflict are labled with "DQ=0".
+   Under the same folder of the input vcf, the program outputs a new vcf file and a text file of stats for the de novo calls. Currently, all SVs with inheritance conflicts are labled with "DQ=60" inside the INFO, while all SVs without any conflict are labled with "DQ=0".
 
 
 [1]: http://www.1000genomes.org/wiki/Analysis/Variant%20Call%20Format/vcf-variant-call-format-version-41
-[2]: http://sequencing.github.io/pyflow/
 

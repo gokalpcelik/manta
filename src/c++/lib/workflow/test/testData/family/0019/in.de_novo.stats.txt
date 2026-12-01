@@ -1,0 +1,7 @@
+# of passed SVs: 1
+# of filtered SVs: 3
+probandGT-fatherGT-motherGT	counts
+0/1-0/0-0/0	1
+1/0-1/0-1/1	1
+1/1-0/0-0/0	1
+1/1-0/0-1/0	1

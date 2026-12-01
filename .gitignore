@@ -32,6 +32,9 @@ tags
 **/.idea
 *~ # emacs
 
+# Local input locations for the parity scripts
+/test/parity/local.env
+
 # Common build directories
 /build*
 /cmake-build-debug

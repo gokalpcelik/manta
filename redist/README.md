@@ -1,23 +1,8 @@
 # External packages
 
-This directory contains external packages for building manta.
+Only small header libraries which are not commonly packaged are kept here:
 
-## Package modification notes
+* ctpl 0.0.2 (thread pool)
 
-### boost
-
-To reduce size, certain files have been removed from the
-full boost source distribution acccording to:
-
-    ${ROOT_PATH}/scratch/make_boost_subset.bash
-
-### htslib/samtools
-
-To reduce size, both packages have been modified to remove the test
-directories and test references in the makefiles. The copy of htslib
-in samtools has been removed.
-
-### cmake-modules
-
-cmake-modules-c99fd3 modified to show git describe --dirty
-
+Every other dependency (Boost, htslib, zlib and, optionally, samtools) comes from the
+build environment, see [installation](../docs/userGuide/installation.md).

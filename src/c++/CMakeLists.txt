@@ -17,90 +17,63 @@
 #
 #
 
-################################################################################
-##
-## Configuration file for the c++ subfolder
-##
-## author Come Raczy
-##
-################################################################################
+set(MANTA_LIB_DIR "${CMAKE_CURRENT_SOURCE_DIR}/lib")
+set(MANTA_GENERATED_DIR "${CMAKE_CURRENT_BINARY_DIR}/generated")
 
-set(CMAKE_SKIP_BUILD_RPATH  FALSE)
-set(CMAKE_BUILD_WITH_INSTALL_RPATH FALSE)
-set(CMAKE_INSTALL_RPATH_USE_LINK_PATH TRUE)
+string(TIMESTAMP MANTA_BUILD_TIME "%Y-%m-%dT%H:%M:%SZ" UTC)
+configure_file("${MANTA_LIB_DIR}/common/config.h.in" "${MANTA_GENERATED_DIR}/common/config.h" @ONLY)
 
-set (THIS_CXX_COMMMON_CMAKE "${THIS_MODULE_DIR}/cxxCommon.cmake")
-set (THIS_CXX_EXECUTABLE_CMAKE "${THIS_MODULE_DIR}/cxxExecutable.cmake")
-set (THIS_CXX_LIBRARY_CMAKE "${THIS_MODULE_DIR}/cxxLibrary.cmake")
-set (THIS_CXX_CONFIGURE_CMAKE "${THIS_MODULE_DIR}/cxxConfigure.cmake")
-set (THIS_CXX_TEST_LIBRARY_CMAKE "${THIS_MODULE_DIR}/cxxTestLibrary.cmake")
+# All general purpose libraries are linked together: several of them depend on each other.
+set(MANTA_CORE_DIRS alignment appstats assembly blt_util common format htsapi manta options svgraph workflow)
+set(MANTA_CORE_SOURCES "")
+foreach (DIR ${MANTA_CORE_DIRS})
+    file(GLOB DIR_SOURCES CONFIGURE_DEPENDS "${MANTA_LIB_DIR}/${DIR}/*.cpp")
+    list(APPEND MANTA_CORE_SOURCES ${DIR_SOURCES})
+endforeach ()
 
-include ("${THIS_CXX_CONFIGURE_CMAKE}")
+add_library(manta_core STATIC ${MANTA_CORE_SOURCES})
+target_include_directories(manta_core PUBLIC "${MANTA_LIB_DIR}" "${MANTA_GENERATED_DIR}")
+target_include_directories(manta_core SYSTEM PUBLIC "${PROJECT_SOURCE_DIR}/redist/ctpl-0.0.2")
+target_link_libraries(manta_core PUBLIC
+                      PkgConfig::HTSLIB
+                      Boost::date_time Boost::filesystem Boost::program_options
+                      Boost::serialization Boost::timer Boost::chrono
+                      Threads::Threads)
 
-##
-## refresh git label at build-time
-##
-add_dependencies(${THIS_OPT} ${CXX_BUILDTIME_CONFIG_TARGET})
+# One library plus one executable per program.
+file(GLOB MANTA_PROGRAMS CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/bin/*.cpp")
+foreach (PROGRAM_SOURCE ${MANTA_PROGRAMS})
+    get_filename_component(PROGRAM "${PROGRAM_SOURCE}" NAME_WE)
+    file(GLOB APP_SOURCES CONFIGURE_DEPENDS "${MANTA_LIB_DIR}/applications/${PROGRAM}/*.cpp")
+    add_library(manta_app_${PROGRAM} STATIC ${APP_SOURCES})
+    target_link_libraries(manta_app_${PROGRAM} PUBLIC manta_core)
 
-##
-## run cppcheck if any cxx source has been updated:
-##
-if (PYTHONINTERP_FOUND)
-    if(${DEVELOPER_MODE})
-        file(GLOB_RECURSE ALL_CXX_FILES *.cpp *.cc *.hh)
+    add_executable(${PROGRAM} "${PROGRAM_SOURCE}")
+    target_link_libraries(${PROGRAM} PRIVATE manta_app_${PROGRAM})
+    set_target_properties(${PROGRAM} PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/libexec")
+    install(TARGETS ${PROGRAM} RUNTIME DESTINATION ${CMAKE_INSTALL_LIBEXECDIR})
+endforeach ()
 
-        add_custom_command(
-            OUTPUT cppcheck.done
-            DEPENDS ${ALL_CXX_FILES}
-            COMMAND ${PYTHON_EXECUTABLE} ${THIS_SOURCE_QC_DIR}/run_cppcheck.py ${CMAKE_CURRENT_SOURCE_DIR}
-            COMMENT "Running c++ static analyzer")
+# the manta command, which runs the programs above
+add_executable(manta_command driver/manta.cpp)
+target_link_libraries(manta_command PRIVATE manta_core)
+set_target_properties(manta_command PROPERTIES
+                      OUTPUT_NAME manta
+                      RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/bin")
+install(TARGETS manta_command RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 
-        set(THIS_CPPCHECK "${THIS_PROJECT_NAME}_cppcheck")
-        add_custom_target(${THIS_CPPCHECK} ALL DEPENDS cppcheck.done)
+# VCF post-processing tools for users
+foreach (TOOL convertInversion denovo_scoring updateSampleFTFilter)
+    add_executable(${TOOL} "tools/${TOOL}.cpp")
+    target_link_libraries(${TOOL} PRIVATE manta_core)
+    set_target_properties(${TOOL} PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/bin")
+    install(TARGETS ${TOOL} RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+endforeach ()
 
-        add_dependencies(${THIS_OPT} ${THIS_CPPCHECK})
-    endif()
+# the installed configuration file is optional: all of its settings have the same defaults
+configure_file("driver/manta.ini" "${PROJECT_BINARY_DIR}/share/manta/manta.ini" COPYONLY)
+install(FILES "driver/manta.ini" DESTINATION ${CMAKE_INSTALL_DATADIR}/manta)
+
+if (MANTA_BUILD_TESTS)
+    add_subdirectory(lib/test)
 endif ()
-
-##
-## Build all the libraries for the project
-##
-add_subdirectory (lib)
-
-
-##
-## build all the applications for the project
-##
-if (NOT WIN32)
-    add_subdirectory (bin)
-endif ()
-
-##
-## build the documentation when available
-##
-include  (FindDoxygen)
-message (STATUS "Doxygen: ${DOXYGEN_EXECUTABLE}. Dot: ${DOXYGEN_DOT_EXECUTABLE}.")
-if (DOXYGEN_FOUND)
-    set (DOXYFILE_SRC ${CMAKE_CURRENT_SOURCE_DIR}/Doxyfile.in)
-    set (DOXYFILE_SRC2 ${CMAKE_CURRENT_BINARY_DIR}/Doxyfile.in)
-    set (DOXYFILE ${CMAKE_CURRENT_BINARY_DIR}/Doxyfile)
-    message (STATUS "Creating Doxygen config file: ${DOXYFILE}")
-
-    # configure doxyfile twice, once at config time and once at build time:
-    set (BUILDTIME_WORKFLOW_VERSION "@WORKFLOW_VERSION@")
-    configure_file(${DOXYFILE_SRC} ${DOXYFILE_SRC2} @ONLY)
-
-    # set doxyfile to update from build-time configuration info:
-    set (THIS_BUILDTIME_DOXYGEN_TARGET "${THIS_PROJECT_NAME}_doxygen_buildtime_config")
-    add_custom_target(${THIS_BUILDTIME_DOXYGEN_TARGET}
-        DEPENDS ${THIS_BUILDTIME_CONFIG_TARGET}
-        COMMAND ${CMAKE_COMMAND}
-            -D CONFIG_FILE=${THIS_BUILDTIME_CONFIG_FILE}
-            -D SOURCE_FILE=${DOXYFILE_SRC2}
-            -D DEST_FILE=${DOXYFILE}
-            -P ${THIS_MODULE_DIR}/buildTimeConfigure.cmake)
-    add_custom_target(doc
-        DEPENDS ${THIS_BUILDTIME_DOXYGEN_TARGET}
-        COMMAND ${DOXYGEN_EXECUTABLE} ${DOXYFILE})
-endif ()
-

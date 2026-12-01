@@ -1,0 +1,4 @@
+##fileformat=VCFv4.1
+##ALT=<ID=DEL,Description="d">
+##FORMAT=<ID=GT,Number=1,Type=String,Description="g">
+#CHROM	POS	ID	REF	ALT	QUAL	FILTER	INFO	FORMAT	S

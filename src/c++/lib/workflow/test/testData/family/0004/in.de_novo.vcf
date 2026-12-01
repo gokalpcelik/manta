@@ -1,0 +1,27 @@
+##fileformat=VCFv4.1
+##FILTER=<ID=SampleFT,Description="x">
+##FILTER=<ID=MinQUAL,Description="q">
+##FORMAT=<ID=DQ,Number=1,Type=Integer,Description="De novo quality score">
+##FORMAT=<ID=GT,Number=1,Type=String,Description="g">
+#CHROM	POS	ID	REF	ALT	QUAL	FILTER	INFO	FORMAT	kid	dad	mum	extra
+chr1	100	id0	A	<DEL>	10	MinQUAL;SampleFT	END=500	GT:DQ	1/0:60	1/0:.	0/1:.	1/1:.
+chr1	101	id1	A	<DEL>	10	pass	END=500	GT:GQ:DQ	1/0:9:60	0/0:9:.	0/0:9:.	0/0:9:.
+chr1	102	id2	A	<DEL>	10	MinQUAL;SampleFT	END=500	GT:FT:DQ	1/1:PASS:60	0/0:PASS:.	1/0:MinGQ:.	0/1:MinGQ:.
+chr1	103	id3	A	<DEL>	10	PASS	END=500	GT:DQ	1/1:0	1/1:.	1/0:.	1/0:.
+chr1	104	id4	A	<DEL>	10	pass	END=500	GT:FT:GQ:DQ	1/1:PASS:9:0	1/0:PASS:9:.	0/1:MinGQ:9:.	1/0:MinGQ:9:.
+chr1	105	id5	A	<DEL>	10	PASS	END=500	GT:DQ	1/0:60	0/0:.	0/0:.	1/1:.
+chr1	106	id6	A	<DEL>	10	MinQUAL	END=500	GT:FT:DQ	0/0:MinGQ:0	0/1:MinGQ:.	1/0:PASS:.	1/1:PASS:.
+chr1	107	id7	A	<DEL>	10	MinQUAL	END=500	GT:GQ:DQ	1/0:9:60	1/0:9:.	1/1:9:.	0/1:9:.
+chr1	108	id8	A	<DEL>	10	.	END=500	GT:FT:GQ:DQ	1/1:MinGQ:9:0	1/1:MinGQ:9:.	1/1:MinGQ:9:.	0/1:PASS:9:.
+chr1	109	id9	A	<DEL>	10	pass	END=500	GT:GQ:DQ	1/0:9:60	1/1:9:.	1/0:9:.	1/0:9:.
+chr1	110	id10	A	<DEL>	10	.	END=500	GT:GQ:DQ	0/1:9:60	0/0:9:.	0/0:9:.	0/1:9:.
+chr1	111	id11	A	<DEL>	10	pass	END=500	GT:FT:GQ:DQ	1/1:PASS:9:60	1/1:MinGQ:9:.	0/0:MinGQ:9:.	1/1:PASS:9:.
+chr1	112	id12	A	<DEL>	10	.	END=500	GT:FT:GQ:DQ	1/1:PASS:9:0	1/0:MinGQ:9:.	0/1:MinGQ:9:.	1/1:PASS:9:.
+chr1	113	id13	A	<DEL>	10	SampleFT	END=500	GT:DQ	1/0:60	1/1:.	0/0:.	0/1:.
+chr1	114	id14	A	<DEL>	10	MinQUAL	END=500	GT:FT:GQ:DQ	0/0:MinGQ:9:0	0/0:MinGQ:9:.	0/0:PASS:9:.	1/0:MinGQ:9:.
+chr1	115	id15	A	<DEL>	10	PASS	END=500	GT:FT:GQ:DQ	1/1:PASS:9:0	1/1:MinGQ:9:.	0/1:MinGQ:9:.	1/1:PASS:9:.
+chr1	116	id16	A	<DEL>	10	MinQUAL;SampleFT	END=500	GT:DQ	0/0:60	0/1:.	1/1:.	1/1:.
+chr1	117	id17	A	<DEL>	10	.	END=500	GT:FT:DQ	1/0:MinGQ:60	1/0:MinGQ:.	0/0:MinGQ:.	1/0:PASS:.
+chr1	118	id18	A	<DEL>	10	MinQUAL;SampleFT	END=500	GT:FT:DQ	1/1:PASS:0	1/1:PASS:.	1/0:PASS:.	1/0:PASS:.
+chr1	119	id19	A	<DEL>	10	pass	END=500	GT:FT:DQ	1/1:PASS:0	1/0:PASS:.	1/1:PASS:.	0/1:PASS:.
+chr1	120	id20	A	<DEL>	10	MinQUAL;SampleFT	END=500	GT:FT:GQ:DQ	1/0:PASS:9:60	0/0:MinGQ:9:.	1/1:PASS:9:.	0/0:MinGQ:9:.

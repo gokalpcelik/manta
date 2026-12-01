@@ -35,7 +35,8 @@ void CpuTimes::report(const double factor, const char* tlabel, std::ostream& os)
   const double fuser(user * factor);
   const double fsystem(system * factor);
   const double total(fuser + fsystem);
-  const double perc(100 * total / fwall);
+  // a very short interval can be measured as zero
+  const double perc((fwall > 0) ? (100 * total / fwall) : 0.);
   os << fwall << tlabel << " wall, " << fuser << tlabel << " user + " << fsystem << tlabel
      << " system = " << total << tlabel << " CPU (" << std::setprecision(2) << perc << "%)";
 }

@@ -7,17 +7,11 @@ Manta Developer Guide
 
 * [Scope](#scope)
 * [Developer Build Notes](#developer-build-notes)
-  * [Building from source repository vs. versioned code distribution](#building-from-source-repository-vs-versioned-code-distribution)
-  * [Static analysis](#static-analysis)
-  * [Source auto-documentation](#source-auto-documentation)
-  * [Improving build time](#improving-build-time)
-    * [ccache](#ccache)
-    * [Bundled dependencies](#bundled-dependencies)
+  * [Building and testing](#building-and-testing)
+  * [Reproducibility rules](#reproducibility-rules)
 * [General Debugging Notes](#general-debugging-notes)
   * [General Debugging: Address Sanitizer](#general-debugging-address-sanitizer)
   * [General Debugging: Inspecting temporary files](#general-debugging-inspecting-temporary-files)
-  * [Windows development support](#windows-development-support)
-  * [Automating Portable Binary Builds for Linux](#automating-portable-binary-builds-for-linux)
 * [Coding Guidelines](#coding-guidelines)
   * [Source formatting](#source-formatting)
   * [Git conventions](#git-conventions)
@@ -57,121 +51,54 @@ The following section provides a supplement to the standard build
 instructions including additional details of interest to methods
 developers.
 
-### Building from source repository vs. versioned code distribution
+### Building and testing
 
-When the source repository is cloned from github, it is configured for development
-rather than user distribution. In this configuration all builds are strict
-such that:
-* all warnings are treated as errors
-* if cppcheck is found any detected cppcheck issue is converted to a build error (see details below)
+See [installation](../userGuide/installation.md) for the dependencies and the basic
+build. Unit tests and end to end tests of the `manta` command run with:
 
-Note that all unit tests are always run and required to pass for the build
-procedure to complete.
+    ctest --test-dir build --output-on-failure
 
-### Static analysis
+Useful CMake options:
 
-When the build is configured for development, static analysis is run on all project c++ source using cppcheck, so long
-as an appropriate cppcheck version can be found in the user's path. This static analysis step is configured as follows:
-* cppcheck will be used if it can be found in the user's path and the version found is at least 1.69
-* The script which runs and interprets cppcheck is [run_cppcheck.py](../../src/srcqc/run_cppcheck.py).
-* Any cppcheck warning will be treated as an error. A few warnings are suppressed, depending on the cppcheck version.
-* All cppcheck warnings are reformatted to follow standard gcc/clang error message style to work correctly in most IDEs.
-* All project c++ code will be analyzed, but third-party/redistributed packages are ignored.
+| Option | Default | Effect |
+|---|---|---|
+| `CMAKE_BUILD_TYPE` | `Release` | `Debug`, `Release` or `RelWithDebInfo` |
+| `MANTA_BUILD_TESTS` | `ON` | build the tests |
+| `MANTA_WERROR` | `OFF` | treat compiler warnings as errors |
+| `MANTA_SANITIZE` | `OFF` | build with address and undefined-behaviour sanitizers |
 
-### Source auto-documentation
+### Reproducibility rules
 
-If doxygen is found in the path (and optionally dot as well) during
-build configuration, then c++ documentation is available as an
-additional "doc" target for the makefile:
+Variant calls are required to be reproducible, and identical to manta 1.6.0 unless a
+change is intended:
 
-    make doc
+* `NDEBUG` is never defined, and `-ffp-contract=off` is set. Do not add `-ffast-math`
+  or `-march` flags.
+* Results must not depend on the iteration order of `std::unordered_map` or
+  `std::unordered_set`, which differs between standard library releases. Where an order
+  affects results, use `blt_util/StableOrderStringMap.hpp` or an ordered container.
+* `workflow/Py2Compat.hpp` reproduces behaviours of the Python 2 workflow of 1.6.0 which
+  affect results.
 
-There is no installation for the documentation outside of the build
-directory, the root doxygen page after completing this target will be:
-
-    ${MANTA_BUILD_PATH}/src/c++/doxygen/html/index.html
-
-### Improving build time
-
-#### ccache
-
-The build system is configured to use ccache whenever this is
-found in the path
-
-#### Bundled dependencies
-
-Note that during the configuration step, the following dependencies will be
-built from source if they are not found:
-
-* cmake 2.8.12+
-* boost 1.58.0+
-
-To avoid the extra time associated with this step, ensure that (1)
-cmake 2.8.12+ is in your PATH and (2) BOOST\_ROOT is defined to point
-to boost 1.58.0 or newer.
+The scripts in [test/parity](../../test/parity/README.md) compare a build with the
+official 1.6.0 release on real data.
 
 ## General Debugging Notes
 
 ### General Debugging: Address Sanitizer
 
-The build system offers first-class support for google address sanitizer
-when a supporting compiler is detected. To use this mode, start a fresh
-installation process with the additional configure option `--build-type=ASan`,
-for example:
-
-    ../configure --jobs=4 --prefix=/path/to/install --build-type=ASan
+Configure a separate build directory with `-DMANTA_SANITIZE=ON`.
 
 ### General Debugging: Inspecting temporary files
 
-Manta's configuration step includes an extended option to keep all temporary
-files which would normally be deleted by the workflow as it runs. Keeping these
-files may be helpful in various debugging scenarios. To turn on this option, add
-`--retainTempFiles` as a configuration argument:
+To keep all temporary files which the workflow would normally delete, add
+`--retainTempFiles` to the `manta` command:
 
-    configManta.py [other_options...] --retainTempFiles
-
-### Windows development support
-
-Manta does not link or run on windows. However, the build system does
-facilitate Visual Studio (VS) users. When cmake configuration is run
-on windows, all linking is disabled and most third party libraries are
-unpacked for header include access, but are not compiled. Cmake VS
-solutions allow the c++ code to be browsed, analyzed and compiled to
-the library level.  Note that unit test codes are compiled to
-libraries but cannot be run.
-
-C++11 features in use require at least VS2013. A Windows
-installation of cmake and zlib are also required to configure and compile.
-Note that the minimum cmake version is 3.1.0 for Windows. Windows zlib is provided by the [gnuwin32 package][gnuwin32] among others.
-
-[gnuwin32]:http://gnuwin32.sourceforge.net/packages/zlib.htm
-
-### Automating Portable Binary Builds for Linux
-
-A script is provided to enable a dockerized build process which issues
-binary tarballs for a variety of OS/compiler configurations, with the
-goal of creating a reasonably portable linux binary build by using a
-relatively old OS/glibc version. To use this script, ensure you
-have permission to `docker run` on the current system and execute the
-following script:
-
-```
-${SOURCE_PATH}/scratch/docker/deployment/dockerBuildBinaryTarball.bash ${SOURCE_PATH2} ${BINARY_BUILD_PREFIX}
-```
-
-The term `${SOURCE_PATH2}` can point to the current git repository (ie. `${SOURCE_PATH}`),
-or to an extracted source release tarball previously created using the script:
-
-```
-${SOURCE_PATH}/scratch/make_release_tarball.bash
-```
-
-The choice of virtualized build environment is hard-coded in the deploy script for the time being,
-see the `builderImage` variable.
+    manta [other_options...] --retainTempFiles
 
 ## Coding Guidelines
 
-Supported project languages are C++11 for core methods development and python2 (2.6+) for workflow and scripting support.
+The project language is C++17. Test and helper scripts are written in bash.
 
 ### Source formatting
 
@@ -384,18 +311,14 @@ compiler:       g++-5.4.0
 
 #### Logging
 
-* At the workflow (python) layer, please write all logging messages through pyflow's logging interface as follows:
-```python
-self.flowLog("Initiating Starling workflow version: %s" % (__version__)
-```
-
+* The workflow logs through `workflow/Engine.cpp`.
 * At the binary (c++) layer, there is no logger at present. Direct all error messaging to `std::cerr`.
 
 ### Unit tests
 
 * Unit tests are enabled for a subset of the c++ code
 * All tests use the boost unit test framework
-* All unit tests are required to run and pass as part of every build (including end-user builds)
+* All tests are run with `ctest` and are required to pass
 * Unit tests are already enabled for every library "test" subdirectory, additional tests in these directories will be automatically detected
   * Example [svgraph unit tests directory](../../src/c++/lib/svgraph/test)
 
@@ -407,7 +330,7 @@ Little support for any specific IDE is provided, except as made available by cma
 
 A subset of code formatting settings which can be imported into Clion are available in the configuration file
 
-`${STRELKA_REPO_PATH}/scratch/ideConfiguration/CLion/referenceCodeStyleSettings.xml`
+`${MANTA_REPO_PATH}/scratch/ideConfiguration/CLion/referenceCodeStyleSettings.xml`
 
 ..note that the automated `astyle` formatting settings still define the project defaults, the above configuration simply provides a starting point for CLion which is closer to the project's formatting norms.
 

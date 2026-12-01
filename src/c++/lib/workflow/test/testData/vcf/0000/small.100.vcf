@@ -1,0 +1,11 @@
+##fileformat=VCFv4.1
+##fileDate=20200101
+##source=GenerateSVCandidates 1.6.0
+##contig=<ID=chr2,length=1000000>
+##contig=<ID=chr1,length=1000000>
+##contig=<ID=chr10,length=1000000>
+##INFO=<ID=END,Number=1,Type=Integer,Description="end">
+##FILTER=<ID=MinQUAL,Description="q">
+##FILTER=<ID=NoPairSupport,Description="p">
+##FORMAT=<ID=GT,Number=1,Type=String,Description="gt">
+#CHROM	POS	ID	REF	ALT	QUAL	FILTER	INFO	FORMAT	S0

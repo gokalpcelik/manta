@@ -1,0 +1,8 @@
+##fileformat=VCFv4.1
+##FILTER=<ID=SampleFT,Description="x">
+##FILTER=<ID=MinQUAL,Description="q">
+##FORMAT=<ID=GT,Number=1,Type=String,Description="g">
+#CHROM	POS	ID	REF	ALT	QUAL	FILTER	INFO	FORMAT	kid	dad	mum	extra
+chr1	100	id0	A	<DEL>	10	MinQUAL;SampleFT	END=500	GT	1/0	1/1	0/0	0/0
+chr1	101	id1	A	<DEL>	10	PASS	END=500	GT:FT:GQ	0/0:MinGQ:9	1/1:PASS:9	0/1:MinGQ:9	1/1:PASS:9
+chr1	102	id2	A	<DEL>	10	.	END=500	GT:GQ	1/1:9	0/0:9	0/1:9	0/1:9

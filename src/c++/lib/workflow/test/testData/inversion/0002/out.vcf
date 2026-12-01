@@ -1,0 +1,8 @@
+##fileformat=VCFv4.1
+##ALT=<ID=INV,Description="Inversion">
+##ALT=<ID=DEL,Description="d">
+##INFO=<ID=INV3,Number=0,Type=Flag,Description="Inversion breakends open 3' of reported location">
+##INFO=<ID=INV5,Number=0,Type=Flag,Description="Inversion breakends open 5' of reported location">
+##FORMAT=<ID=GT,Number=1,Type=String,Description="g">
+#CHROM	POS	ID	REF	ALT	QUAL	FILTER	INFO	FORMAT	S
+chr2	100	MantaINV:0:0:1:0:0:0	N	<INV>	50	PASS	END=500;SVTYPE=INV;SVLEN=400;CIPOS=-3,2;EVENT=MantaINV:0:0:1:0:0:0;SVLEN=5;INV3	GT	0/1

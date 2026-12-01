@@ -1,0 +1,5 @@
+##fileformat=VCFv4.1
+##ALT=<ID=DEL,Description="d">
+##FORMAT=<ID=GT,Number=1,Type=String,Description="g">
+#CHROM	POS	ID	REF	ALT	QUAL	FILTER	INFO	FORMAT	S
+chr1	101	MantaDEL:0	A	<DEL>	.	PASS	SVTYPE=DEL;MATEID=none	GT	0/1

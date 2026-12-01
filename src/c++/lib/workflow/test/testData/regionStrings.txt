@@ -1,0 +1,17 @@
+chr1	chr1	None	None
+chr1:1-100	chr1	1	100
+ chr2:5-5 	chr2	5	5
+HLA-A*01:01:01:01	HLA-A*01:01:01:01	None	None
+HLA-A*01:01:01:01:5-10	HLA-A*01:01:01:01	5	10
+c:1-2-3	c:1-2-3	None	None
+chr1:	ERROR
+:1-5	ERROR
+chr1:0-5	ERROR
+chr1:5-4	ERROR
+chr1:-5	ERROR
+chr1:a-b	ERROR
+chr1: 7 - 9	chr1	7	9
+chr1:+3-+9	chr1	3	9
+chr1:100	chr1:100	None	None
+a:b:c	a:b:c	None	None
+chr1:1,000-2,000	ERROR

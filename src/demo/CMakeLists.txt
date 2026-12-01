@@ -17,19 +17,25 @@
 #
 #
 
-################################################################################
-##
-## file CMakeLists.txt
-##
-################################################################################
+# demo data: the reference is stored compressed
+set(DEMO_BUILD_DIR "${PROJECT_BINARY_DIR}/share/manta/demo")
+set(FA_FILE "Homo_sapiens_assembly19.COST16011_region.fa")
+file(ARCHIVE_EXTRACT INPUT "${CMAKE_CURRENT_SOURCE_DIR}/data/${FA_FILE}.tar.bz2" DESTINATION "${DEMO_BUILD_DIR}/data")
+file(GLOB DEMO_DATA "${CMAKE_CURRENT_SOURCE_DIR}/data/*.bam*" "${CMAKE_CURRENT_SOURCE_DIR}/data/*.fai")
+file(COPY ${DEMO_DATA} DESTINATION "${DEMO_BUILD_DIR}/data")
+file(COPY expectedResults DESTINATION "${DEMO_BUILD_DIR}")
 
-include ("${THIS_GLOBALS_CMAKE}")
+file(COPY runDemo.sh DESTINATION "${DEMO_BUILD_DIR}")
 
-set (THIS_MANTADEMODIR "${THIS_DEMODIR}/manta")
-install(FILES "README.md" DESTINATION ${THIS_MANTADEMODIR})
-install(DIRECTORY "expectedResults" DESTINATION ${THIS_MANTADEMODIR})
+install(DIRECTORY "${DEMO_BUILD_DIR}/" DESTINATION ${CMAKE_INSTALL_DATADIR}/manta/demo
+        USE_SOURCE_PERMISSIONS)
 
-install(FILES "runMantaWorkflowDemo.py"  DESTINATION ${THIS_BINDIR} PERMISSIONS ${THIS_EXECUTABLE_PERMISSIONS})
-
-add_subdirectory (data)
-
+if (MANTA_BUILD_TESTS)
+    add_test(NAME manta_demo
+             COMMAND bash -c "rm -rf demo_run && '${DEMO_BUILD_DIR}/runDemo.sh' '$<TARGET_FILE:manta_command>' demo_run"
+             WORKING_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}")
+    # needs samtools on the PATH
+    add_test(NAME manta_workflow
+             COMMAND bash "${CMAKE_CURRENT_SOURCE_DIR}/testWorkflow.sh" "${PROJECT_BINARY_DIR}")
+    set_tests_properties(manta_demo manta_workflow PROPERTIES TIMEOUT 900)
+endif ()

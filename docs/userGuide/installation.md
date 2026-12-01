@@ -3,175 +3,66 @@ Manta User Guide - Installation
 
 [User Guide Home](README.md)
 
-## Table of Contents
+## Prerequisites
 
-[//]: # (BEGIN automated TOC section, any edits will be overwritten on next source refresh)
+Manta is built from source on 64-bit Linux. Python is not required.
 
-* [Prerequisites to build from source](#prerequisites-to-build-from-source)
-* [Runtime prerequisites](#runtime-prerequisites)
-* [Operating System Guidelines](#operating-system-guidelines)
-    * [Linux](#linux)
-    * [OS X](#os-x)
-    * [Windows](#windows)
-* [Linux Package Additions](#linux-package-additions)
-    * [Ubuntu 14.04 and 16.04](#ubuntu-1404-and-1604)
-    * [Ubuntu 12.04](#ubuntu-1204)
-    * [CentOS 7](#centos-7)
-    * [CentOS 6](#centos-6)
-* [Build procedure](#build-procedure)
-    * [Workflow relocation](#workflow-relocation)
-* [Demo](#demo)
+| Needed | Minimum version |
+|---|---|
+| C++17 compiler (GCC or Clang) | GCC 9 |
+| CMake | 3.20 |
+| Boost (date_time, filesystem, program_options, serialization, timer, chrono, unit_test_framework) | 1.74 |
+| htslib and its pkg-config file | 1.15 |
+| zlib | |
+| samtools (only at runtime, for `--generateEvidenceBam` and the workflow tests) | |
 
-[//]: # (END automated TOC section, any edits will be overwritten on next source refresh)
+The tested combination is GCC 16.2, CMake 4.5, Boost 1.92 and htslib 1.25.
 
+## Build with conda
 
-It is recommended to start from one of the [binary distributions on
-the releases page][releases] if a suitable binary is available
-(note that the CentOS 6 binary is expected to support a
-large variety of linux systems). If building from source, then start from
-the release distributions of the source code, also provided on the
-[releases page][releases]. Cloning/archiving the source
-directly from git could result in missing version number entries,
-undesirably stringent build requirements or an unstable development
-version between releases. Additional build notes for methods developers can
-be found in the [developer guide][developerGuide].
+`environment.yml` in the source directory describes the tested build environment:
 
-[releases]:https://github.com/Illumina/manta/releases
-[DeveloperGuide]:../developerGuide/README.md
+```
+conda env create -f environment.yml
+conda activate manta-build
+cmake -G Ninja -S . -B build -DCMAKE_PREFIX_PATH=$CONDA_PREFIX -DCMAKE_INSTALL_PREFIX=/path/to/manta
+cmake --build build
+ctest --test-dir build --output-on-failure
+cmake --install build
+```
 
+The installed programs use the libraries of the environment they were built in, so keep
+that environment. Alternatively, copy the required shared libraries into
+`/path/to/manta/lib`, which the programs also search.
 
-### Prerequisites to build from source
+## Build with system packages
 
-[![Build Status][tcistatus]][tcihome]
+Install the development packages of Boost, htslib and zlib from your distribution, then
+use the same `cmake` commands without `-DCMAKE_PREFIX_PATH`.
 
-[tcistatus]:https://travis-ci.org/Illumina/manta.svg?branch=master
-[tcihome]:https://travis-ci.org/Illumina/manta
+## Installation layout
 
-A C++11 compiler is required. These are the current minimum compiler versions enforced
-by the build system:
+```
+bin/manta                    the command which runs an analysis
+bin/convertInversion         optional VCF post-processing tools; manta itself already
+bin/denovo_scoring           reports inversions as <INV> in its scored VCFs
+bin/updateSampleFTFilter
+libexec/                     calling programs run by manta
+share/manta/manta.ini        default settings (optional)
+share/manta/demo/            demo data and test script
+```
 
-* python 2.6+
-* gcc 4.8+ OR clang 3.2+ (OR Visual Studio 2013+, see windows note below)
-* libz (including headers)
+The installation directory can be moved: `manta` finds the other files relative to
+itself.
 
-### Runtime prerequisites
+## Demo
 
-* python 2.6+
+To verify an installation, run:
 
-### Operating System Guidelines
+```
+/path/to/manta/share/manta/demo/runDemo.sh
+```
 
-##### Linux
-
-Manta is known to build and run on the following linux distributions
-(with additional packages as described below):
-
-- Ubuntu 12.04, 14.04, 16.04
-- CentOS 6, 7
-
-##### OS X
-
-Manta builds and passes basic tests on OS X 10.9, but full WGS analyses
-are not tested for this platform.
-
-##### Windows
-
-Manta does not build or run on windows. Library-level compilation is
-possible for Visual Studio users. See the [developer guide][DeveloperGuide] for details.
-
-### Linux Package Additions
-
-##### Ubuntu 14.04 and 16.04
-
-    apt-get update -qq
-    apt-get install -qq bzip2 gcc g++ make python zlib1g-dev
-
-##### Ubuntu 12.04
-
-    apt-get update -qq
-    apt-get install -qq bzip2 gcc g++ make python python-software-properties zlib1g-dev
-    # add gcc 4.8 from ubuntu ppa:
-    add-apt-repository -y ppa:ubuntu-toolchain-r/test
-    apt-get update -qq
-    apt-get install -qq gcc-4.8 g++-4.8
-
-    # Prior to build configuration, set CC/CXX to gcc 4.8:
-    export CC=/usr/bin/gcc-4.8
-    export CXX=/usr/bin/g++-4.8
-
-##### CentOS 7
-
-    yum install -y tar bzip2 make gcc gcc-c++ libstdc++-static zlib-devel
-
-##### CentOS 6
-
-    yum install -y tar wget bzip2 make gcc gcc-c++ zlib-devel
-
-    # Add gcc 4.9 from developer tools v3:
-    yum install -y centos-release-scl
-    yum install -y devtoolset-3-gcc devtoolset-3-gcc-c++
-
-    # Prior to build configuration, set CC/CXX to gcc 4.9:
-    export CC=/opt/rh/devtoolset-3/root/usr/bin/gcc
-    export CXX=/opt/rh/devtoolset-3/root/usr/bin/g++
-
-### Build procedure
-
-After acquiring a release distribution of the source code, the build
-procedure is:
-
-* Unpack source code
-* Create and move to a separate `build` directory (out-of-source build is required.)
-* Configure build
-* Compile & Install
-
-Example (building on 4 cores):
-
-    wget https://github.com/Illumina/manta/releases/download/v${MANTA_VERSION}/manta-${MANTA_VERSION}.release_src.tar.bz2
-    tar -xjf manta-${MANTA_VERSION}.release_src.tar.bz2
-    mkdir build && cd build
-    # Ensure that CC and CXX are updated to target compiler if needed, e.g.:
-    #     export CC=/path/to/cc
-    #     export CXX=/path/to/c++
-    ../manta-${MANTA_VERSION}.release_src/configure --jobs=4 --prefix=/path/to/install
-    make -j4 install
-
-Note that there are two other dependencies: cmake and boost. These are different than the requirements discussed
-above, in that they can optionally be provided by the user. They will automatically be built from source if not
-detected. The minimum required versions of these tools for users planning to provide them to the build process are
-
-* cmake 2.8.12+
-* boost 1.58.0+ (must include static libraries)
-
-...the build process will find an existing cmake version on the user's `PATH` and an existing boost installation
-indicated by the environment variable `BOOST_ROOT`.
-
-If not detected, then versions of cmake and boost will be built from source and installed to temporary locations under
-the build directory automatically. This step can make installation more convenient, but does increase the time
-requiered for configuration. To accelerate this process the configuration step can be parallelized over multiple cores,
-as demonstrated in the example above with the`--jobs=4` argument to configure.
-
-To see more configure options, run:
-
-    ${MANTA_SRC_PATH}/configure --help
-
-##### Workflow relocation
-
-After Manta is built the installation directory can be relocated to
-another directory.  All internal paths used in the workflow are
-relative.
-
-### Demo
-
-To help verify a successful installation, Manta includes a small demo
-data set and test script. After completing the installation steps
-above, the demo can be run as follows:
-
-    python ${MANTA_INSTALL_PATH}/bin/runMantaWorkflowDemo.py
-
-This script creates a `MantaDemoAnalysis` directory under the current
-working directory, runs Manta on a small demo dataset, and compares the
-somatic structural variant output to an expected result.
-
-See [the demo README](../../src/demo/README.md) for additional information
-on the test script and data.
-
+This creates a `MantaDemoAnalysis` directory under the current working directory, runs
+Manta on a small demo dataset, and compares the somatic structural variant output to an
+expected result. See [the demo README](../../src/demo/README.md).

@@ -32,6 +32,7 @@
 
 #include "boost/foreach.hpp"
 
+#include "blt_util/StableOrderStringMap.hpp"
 #include "blt_util/set_util.hpp"
 
 // compile with this macro to get verbose output:
@@ -63,10 +64,12 @@ static void print_stringSet(const std::set<std::string>& strSet)
 #endif
 
 // maps kmers to positions in read
-typedef std::unordered_map<std::string, unsigned> str_uint_map_t;
-// maps kmers to supporting reads
-typedef std::unordered_map<std::string, std::set<unsigned>>            str_set_uint_map_t;
-typedef std::unordered_map<std::string, std::pair<unsigned, unsigned>> str_pair_uint_map_t;
+// The visiting order of the word maps affects which contigs are assembled, so they use a
+// container with a fixed order.
+typedef StableOrderStringMap<unsigned> str_uint_map_t;
+
+typedef std::unordered_map<std::string, std::set<unsigned>>   str_set_uint_map_t;
+typedef StableOrderStringMap<std::pair<unsigned, unsigned>> str_pair_uint_map_t;
 
 /// Adds base @p base to the end (isEnd is true) or start (otherwise) of the contig.
 ///
@@ -738,6 +741,13 @@ static void selectContigs(
   // a set of pseudo reads that has been used to construct contigs
   std::set<unsigned> usedPseudoReads;
 
+  // When the last assembly iteration failed, its contigs can refer to pseudo reads which
+  // have since been replaced by a smaller number of new ones, so an index may lie beyond
+  // the end of readInfo. Such an index always belongs to a pseudo read.
+  const auto isPseudoRead = [&readInfo](const unsigned rd) {
+    return (rd >= readInfo.size()) || readInfo[rd].isPseudo;
+  };
+
   // contig are selected based on the number of supporting reads that are not pseudo
   while ((!candidateContigs.empty()) && (finalContigCount < opt.maxAssemblyCount)) {
     // count unused reads that are not pseudo reads
@@ -773,8 +783,7 @@ static void selectContigs(
       // count the number of new supporting reads that are not pseudo reads
       unsigned newNormalSupport(0);
       for (const unsigned rd : newSupportReads) {
-        const AssemblyReadInfo& rinfo(readInfo[rd]);
-        if (!rinfo.isPseudo) newNormalSupport++;
+        if (!isPseudoRead(rd)) newNormalSupport++;
       }
       if (newNormalSupport < opt.minSupportReads) {
 #ifdef DEBUG_ASBL
@@ -825,12 +834,12 @@ static void selectContigs(
     // update the info about used reads
     for (const unsigned rd : selectedContig.supportReads) {
       usedReads.insert(rd);
+      if (isPseudoRead(rd)) usedPseudoReads.insert(rd);
+      if (rd >= readInfo.size()) continue;
       AssemblyReadInfo& rinfo(readInfo[rd]);
       // read info record the ID of all contigs that the read supports
       if (!rinfo.isUsed) rinfo.isUsed = true;
       rinfo.contigIds.push_back(finalContigCount);
-
-      if (rinfo.isPseudo) usedPseudoReads.insert(rd);
     }
 #ifdef DEBUG_ASBL
     log_os << logtag << "Updated used reads: \n";

@@ -1,0 +1,15 @@
+# Build and runtime environment:  conda env create -f environment.yml
+name: manta-build
+channels:
+  - conda-forge
+  - bioconda
+dependencies:
+  - gxx_linux-64=16.2
+  - cmake>=3.20
+  - ninja
+  - pkg-config
+  - libboost-devel=1.92
+  - htslib=1.25
+  - samtools=1.25
+  - zlib
+  - liblzma-devel

@@ -1,0 +1,2 @@
+GROUP	chromId_000_chr21_0000=chr21:1-200000
+DEPTH	0

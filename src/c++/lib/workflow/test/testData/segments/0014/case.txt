@@ -1,0 +1,2 @@
+CHROM	chr21	200000
+SCAN	2

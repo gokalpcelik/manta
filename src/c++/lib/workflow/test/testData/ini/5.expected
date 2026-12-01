@@ -1,0 +1,5 @@
+[manta]
+w	a;b ;c
+x	a = b : c
+y	d = e
+z	1

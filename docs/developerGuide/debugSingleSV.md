@@ -27,17 +27,17 @@ Manta tries to reduce intermediate I/O as much as possible, which is helpful in 
 
 Manta workflow has the ability to run one to many sub-segments of the genome, which can accelerate debugging for by setting the region(s) to cover the breakends of any SVs of interest.
 
-To enable a regional build, simply specify the additional flag "--region" at configuration-time and provide a region in samtools format. This region flag can be repeated multiple times to (for instance) cover both breakend regions of a translocation. Documentation for this and other hidden debug/development options appears when you provide the '--allHelp' flag as follows:
+To enable a regional build, simply specify the additional flag "--region" to the `manta` command and provide a region in samtools format. This region flag can be repeated multiple times to (for instance) cover both breakend regions of a translocation. Documentation for this and other hidden debug/development options appears when you provide the '--allHelp' flag as follows:
 
-    ${MANTA_INSTALL_ROOT}/bin/configManta.py --allHelp
+    ${MANTA_INSTALL_ROOT}/bin/manta --allHelp
 
 A full example of a rapid debug region run is:
 
-    ${MANTA_INSTALL_ROOT}/bin/configManta.py --normalBam myBam.bam --region chr2:19000-20000
+    ${MANTA_INSTALL_ROOT}/bin/manta --referenceFasta genome.fa --normalBam myBam.bam --region chr2:19000-20000
 
 An example debug build for a translocation is:
 
-    ${MANTA_INSTALL_ROOT}/bin/configManta.py --normalBam myBam.bam --tumorBam myTumorBam.bam --region chr2:19000-20000 --region chr20:1000-2000
+    ${MANTA_INSTALL_ROOT}/bin/manta --referenceFasta genome.fa --normalBam myBam.bam --tumorBam myTumorBam.bam --region chr2:19000-20000 --region chr20:1000-2000
 
 ## Scenario 1 : Debug gold-standard SV call which is already covered by an edge in the SVLocus graph
 

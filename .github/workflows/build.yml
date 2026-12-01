@@ -1,0 +1,24 @@
+name: build
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: mamba-org/setup-micromamba@v2
+        with:
+          environment-file: environment.yml
+          cache-environment: true
+      - name: Configure
+        shell: bash -el {0}
+        run: cmake -G Ninja -S . -B build -DCMAKE_PREFIX_PATH="$CONDA_PREFIX"
+      - name: Build
+        shell: bash -el {0}
+        run: cmake --build build
+      - name: Test
+        shell: bash -el {0}
+        run: ctest --test-dir build --output-on-failure -j 4

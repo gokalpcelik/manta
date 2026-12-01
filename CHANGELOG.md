@@ -1,3 +1,21 @@
+## Unreleased
+
+Native port of v1.6.0: no Python, current toolchain, identical variant calls.
+
+### Changed
+- Report inversions as `<INV>` records in `diploidSV`, `somaticSV` and `tumorSV` by default; `--convertInversions 0` restores the breakend pairs of 1.6.0.
+- `convertInversion` no longer writes a trailing tab or omits header definitions for VCFs without samples, derives `EVENT` identifiers from the event itself, leaves a pair it can't convert unchanged, and doesn't repeat header definitions.
+- Replace `configManta.py` and `runWorkflow.py` with the single command `manta`. Run directories created by 1.6.0 can't be resumed. Workflow logs and state are in `workspace/workflow.data`.
+- Provide every calling setting as a command-line option; configuration files are optional.
+- Build with CMake 3.20+, C++17 and packaged Boost, htslib and zlib; remove the bundled dependency archives. samtools is only needed for `--generateEvidenceBam`.
+- Install the VCF tools as `bin/convertInversion`, `bin/denovo_scoring` and `bin/updateSampleFTFilter`. `convertInversion` no longer needs the path of samtools.
+- Fix the assembler's word visiting order, which otherwise depends on the C++ standard library release.
+
+### Fixed
+- `--dryRun` and `--rescore`, which fail in 1.6.0.
+- `-j unlimited`.
+- The configuration setting `enableEvidenceSignalFilter`, which 1.6.0 ignored. The default is unchanged.
+
 ## v1.6.0 - 2019-06-25
 This is a significant engineering update from the v1.5.1 release, in which the SV candidate generation step has been changed to a single multi-threaded process to improve task scheduling. This slightly improves average runtime and reduces runtime variability. With this update, support for job distribution over SGE is dropped.
 

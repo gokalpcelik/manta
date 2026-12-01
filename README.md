@@ -23,6 +23,20 @@ description of capabilities and limitations.
 
 [UserGuide]:docs/userGuide/README.md
 
+This is a maintained fork of [Illumina Manta](https://github.com/Illumina/manta) 1.6.0,
+which is no longer developed. It needs no Python and builds with current compilers,
+Boost and htslib. A single `manta` command replaces `configManta.py` and
+`runWorkflow.py`:
+
+```
+manta --bam sample.bam --referenceFasta genome.fa --runDir analysis -j 16
+```
+
+Variant calls are intended to be identical to those of Manta 1.6.0; see
+[parity testing](test/parity/README.md). One default differs in how calls are written:
+inversions are reported as `<INV>` records instead of breakend pairs in the diploid,
+somatic and tumor VCFs. `--convertInversions 0` restores the 1.6.0 representation.
+
 Methods and benchmarking details are described in:
 
 Chen, X. *et al.* (2016) Manta: rapid detection of structural variants and
@@ -39,23 +53,24 @@ License
 -------
 
 Manta source code is provided under the [GPLv3 license](LICENSE.txt).
-Manta includes several third party packages provided under other
-open source licenses, please see [COPYRIGHT.txt](COPYRIGHT.txt)
-for additional details.
+Manta includes third party code provided under other open source licenses, please see
+[COPYRIGHT.txt](COPYRIGHT.txt) for additional details.
 
 
 Getting Started
 ---------------
 
-For linux users, it is recommended to start from the most recent
-[binary distribution on the Manta releases page][releases], this
-distribution can be unpacked, moved to any convenient directory and
-tested by [running a small demo](docs/userGuide/installation.md#demo)
-included with the release distribution. Manta can also be installed
-and run on OS X. Please see the [installation instructions](docs/userGuide/installation.md)
-for full build and installation details of all supported cases.
+Manta is built from source on 64-bit Linux:
 
-[releases]:https://github.com/Illumina/manta/releases
+```
+conda env create -f environment.yml
+conda activate manta-build
+cmake -G Ninja -S . -B build -DCMAKE_PREFIX_PATH=$CONDA_PREFIX -DCMAKE_INSTALL_PREFIX=$PWD/install
+cmake --build build && cmake --install build
+install/share/manta/demo/runDemo.sh
+```
+
+See the [installation instructions](docs/userGuide/installation.md) for details.
 
 
 Data Analysis and Interpretation

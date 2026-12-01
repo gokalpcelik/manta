@@ -73,16 +73,19 @@ void edit_bam_qname(const char* name, bam1_t& br)
     log_os << "ERROR: name is too long to be entered in BAM qname field: " << name << "\n";
     exit(EXIT_FAILURE);
   }
-  const uint8_t new_qname_size(tmp_size);
-  const uint8_t old_qname_size(bc.l_qname);
-  const int     delta(new_qname_size - old_qname_size);
+  // htslib pads the name with NULs so that the following CIGAR array is 4-byte aligned
+  const uint32_t new_qname_size((tmp_size + 3) & ~3u);
+  const uint32_t old_qname_size(bc.l_qname);
+  const int      delta(static_cast<int>(new_qname_size) - static_cast<int>(old_qname_size));
 
   if (0 != delta) {
     change_bam_data_segment_len(old_qname_size, delta, br);
     bc.l_qname = new_qname_size;
   }
+  bc.l_extranul = new_qname_size - tmp_size;
 
-  strcpy(bam_get_qname(&br), name);
+  memset(bam_get_qname(&br), 0, new_qname_size);
+  memcpy(bam_get_qname(&br), name, tmp_size);
 }
 
 static inline int seq_size(const int a)

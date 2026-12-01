@@ -1,0 +1,4 @@
+[manta]
+minEdgeObservations	5
+[other]
+k	v
